@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chemical Quiz - Oss_l</title>
+    <style>
+        :root { 
+            --primary-bg: #1a2634; 
+            --card-bg: #243447;    
+            --text-color: #e1e8ed;
+            --accent: #3498db; 
+            --success: #2ecc71; 
+            --danger: #e74c3c; 
+        }
+        body { 
+            font-family: 'Segoe UI', Tahoma, sans-serif; 
+            background-color: var(--primary-bg); 
+            color: var(--text-color);
+            margin: 0; padding: 10px; 
+            display: flex; justify-content: center; 
+        }
+        /* العلامة المائية */
+        body::before {
+            content: "Oss_l";
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 15vw;
+            color: rgba(255, 255, 255, 0.02);
+            z-index: -1;
+            pointer-events: none;
+        }
+        .container { 
+            background: var(--card-bg); 
+            width: 100%; max-width: 600px; 
+            padding: 20px; border-radius: 15px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
+            margin-top: 20px; 
+        }
+        h1 { text-align: center; color: var(--accent); margin-bottom: 20px; font-size: 1.4rem; }
+        
+        .chapter-btn { 
+            width: 100%; padding: 15px; border: 1px solid #3e5871; border-radius: 8px; 
+            background: #2c3e50; color: white; cursor: pointer; text-align: right; 
+            margin-bottom: 10px; font-weight: bold; font-size: 1rem;
+        }
+        .chapter-btn:hover { background: #34495e; border-color: var(--accent); }
+
+        .question-card { display: none; text-align: left; direction: ltr; }
+        .question-text { font-size: 1.1rem; margin-bottom: 20px; line-height: 1.5; color: #fff; }
+        .options { display: grid; gap: 10px; }
+        .opt-btn { 
+            padding: 12px; border: 1px solid #3e5871; border-radius: 8px; 
+            background: #2c3e50; color: var(--text-color); cursor: pointer; 
+            text-align: left; font-size: 0.95rem;
+        }
+        .correct { background-color: var(--success) !important; color: white; }
+        .wrong { background-color: var(--danger) !important; color: white; }
+        
+        #next-btn { 
+            background: var(--accent); color: white; border: none; 
+            padding: 12px 25px; border-radius: 8px; cursor: pointer; 
+            display: none; width: 100%; margin-top: 20px; font-weight: bold;
+        }
+        #result-area { display: none; text-align: center; padding: 30px; }
+        .score-display { font-size: 3rem; color: #f1c40f; font-weight: bold; margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="title">Chemical Quiz (Oss_l)</h1>
+
+    <div id="menu">
+        <button class="chapter-btn" onclick="startQuiz(1)">1. Respiratory System</button>
+        <button class="chapter-btn" onclick="startQuiz(2)">2. Digestive System</button>
+        <button class="chapter-btn" onclick="startQuiz(3)">3. Cardiovascular System</button>
+        <button class="chapter-btn" onclick="startQuiz(4)">4. Urinary System</button>
+        <button class="chapter-btn" onclick="startQuiz(5)">5. Central Nervous System</button>
+        <button class="chapter-btn" onclick="startQuiz(6)">6. Hematology</button>
+        <button class="chapter-btn" onclick="startQuiz(7)">7. Endocrine System</button>
+        <button class="chapter-btn" onclick="startQuiz(8)">8. Locomotor System</button>
+        <button class="chapter-btn" onclick="startQuiz(9)">9. General Surgery</button>
+    </div>
+
+    <div id="quiz-area" class="question-card">
+        <div class="question-text" id="q-text"></div>
+        <div class="options" id="options-box"></div>
+        <button id="next-btn" onclick="handleNext()">Next Question →</button>
+    </div>
+
+    <div id="result-area">
+        <h2>Quiz Completed!</h2>
+        <div class="score-display" id="score-text"></div>
+        <div id="perc-text" style="font-size: 1.2rem; color: var(--accent); margin-bottom: 20px;"></div>
+        <button class="chapter-btn" style="text-align:center;" onclick="location.reload()">Back to Menu</button>
+    </div>
+</div>
+
+<script>
+    [cite_start]// الأسئلة الأساسية من ملف Bokhary Guide  [cite: 43-97]
+    const questions = [
+        {c:1, q:"Life-threatening emergency requiring immediate therapy?", o:["Bronchitis","Tracheal obstruction","Asthma","COPD"], a:"Tracheal obstruction"},
+        {c:1, q:"Hemoptysis (coughing up blood) is a sign of:", o:["Tracheal obstruction","Dehydration","Gastroenteritis","Osteoporosis"], a:"Tracheal obstruction"},
+        {c:2, q:"Most common cause of Gastritis and Peptic Ulcers?", o:["E. pylori","Streptococcus","H. pylori","Viral"], a:"H. pylori"},
+        {c:2, q:"Hepatitis means inflammation of the:", o:["Stomach","Liver","Gallbladder","Intestines"], a:"Liver"},
+        {c:3, q:"Hypertension 135/85 mmHg (AHA 2017) is:", o:["Normal","Elevated","Stage 1","Stage 2"], a:"Stage 1"},
+        {c:4, q:"Urge to urinate with burning sensation?", o:["Renal failure","UTI","Renal stones","Appendicitis"], a:"UTI"},
+        {c:5, q:"Sudden rush of electrical activity in the brain?", o:["Meningitis","Epilepsy","Stroke","Neuropathy"], a:"Epilepsy"},
+        {c:6, q:"Condition without enough healthy red blood cells?", o:["Leukemia","Anemia","Hemophilia","Thrombosis"], a:"Anemia"},
+        {c:7, q:"Polyuria, Polydipsia, and Polyphagia are signs of:", o:["Diabetes Mellitus","Renal Failure","UTI","Hepatitis"], a:"Diabetes Mellitus"},
+        {c:8, q:"Disease that causes bones to become weak and brittle?", o:["Osteoarthritis","Osteoporosis","Arthritis","Leukemia"], a:"Osteoporosis"},
+        {c:9, q:"Cool, clammy skin and rapid pulse after trauma?", o:["Shock","Hypertension","Asthma","Epilepsy"], a:"Shock"},
+        {c:9, q:"Action if blood transfusion reaction occurs?", o:["Antibiotics","STOP THE BLOOD","Increase rate","Call family"], a:"STOP THE BLOOD"}
+    ];
+
+    let currentQuestions = []; let curIdx = 0; let curScore = 0;
+
+    function startQuiz(ch) {
+        document.getElementById('menu').style.display = 'none';
+        document.getElementById('title').style.display = 'none';
+        document.getElementById('quiz-area').style.display = 'block';
+        currentQuestions = questions.filter(q => q.c === ch).sort(() => Math.random() - 0.5);
+        curIdx = 0; curScore = 0;
+        loadQ();
+    }
+
+    function loadQ() {
+        const q = currentQuestions[curIdx];
+        document.getElementById('q-text').innerText = (curIdx + 1) + ". " + q.q;
+        const box = document.getElementById('options-box'); box.innerHTML = '';
+        document.getElementById('next-btn').style.display = 'none';
+
+        q.o.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt; btn.className = 'opt-btn';
+            btn.onclick = () => {
+                const btns = document.querySelectorAll('.opt-btn');
+                btns.forEach(b => b.disabled = true);
+                if(opt === q.a) { btn.classList.add('correct'); curScore++; }
+                else { btn.classList.add('wrong'); btns.forEach(b => { if(b.innerText === q.a) b.classList.add('correct'); }); }
+                document.getElementById('next-btn').style.display = 'block';
+            };
+            box.appendChild(btn);
+        });
+    }
+
+    function handleNext() {
+        curIdx++;
+        if(curIdx < currentQuestions.length) loadQ();
+        else showResult();
+    }
+
+    function showResult() {
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('result-area').style.display = 'block';
+        const p = Math.round((curScore / currentQuestions.length) * 100);
+        document.getElementById('score-text').innerText = curScore + " / " + currentQuestions.length;
+        document.getElementById('perc-text').innerText = "Score: " + p + "%";
+    }
+</script>
+</body>
+</html>
